@@ -30,7 +30,7 @@ uint16_t jisuanCRC(uint8_t *data, int len)      //照搬说明里的crc计算方
 
 int main(void)
 {
-    chuankoubianhao = open("/dev/pts/4", O_RDWR | O_NOCTTY);
+    chuankoubianhao = open("/dev/pts/5", O_RDWR | O_NOCTTY);
 
     if(chuankoubianhao == -1)
     {
@@ -135,6 +135,37 @@ int main(void)
         }
 
         printf("旋转指令应答：%d个字节\n", n2);
+
+        sleep(4);
+
+        uint8_t caiyangframe[8];
+        qingqiuxuhao++;
+
+        caiyangframe[0] = 0xA5;
+        caiyangframe[1] = 0x5A;
+        caiyangframe[2] = 0x03;
+        caiyangframe[3] = 0x02;
+        caiyangframe[4] = qingqiuxuhao;
+        caiyangframe[5] = 0x00;
+
+        uint16_t crc3 = jisuanCRC(&caiyangframe[2],4);
+
+        caiyangframe[6] = crc3 & 0xFF;  //low8     
+        caiyangframe[7] = crc3 >> 8;    //high8
+
+        write(chuankoubianhao, caiyangframe, 8);
+
+        uint8_t reply3[26];
+
+        int n3 = 0;
+
+        while(n3 < 26)
+        {
+            int m = read(chuankoubianhao, reply3 + n3 , 26 - n3);
+            n3 += m;
+        }
+
+        printf("采样应答：%d个字节\n", n3);
     }
 
     close(chuankoubianhao);
