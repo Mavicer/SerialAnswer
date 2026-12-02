@@ -28,6 +28,44 @@ uint16_t jisuanCRC(uint8_t *data, int len)      //照搬说明里的crc计算方
     return crc;
 }
 
+int xuanzhuan(float jiaodu)      //旋转函数，传入角度，返回0或1，0表示失败，1表示成功
+{
+    uint8_t zhilingframe[12];
+    qingqiuxuhao++;
+
+    zhilingframe[0] = 0xA5;
+    zhilingframe[1] = 0x5A;
+    zhilingframe[2] = 0x03;
+    zhilingframe[3] = 0x20;     //旋转指令
+    zhilingframe[4] = qingqiuxuhao;
+    zhilingframe[5] = 0x04;
+
+    memcpy(&zhilingframe[6], &jiaodu, 4);
+
+    uint16_t crc2 = jisuanCRC(&zhilingframe[2], 8);
+
+    zhilingframe[10] = crc2 & 0xFF;
+    zhilingframe[11] = crc2 >> 8;
+
+    int fasongzijieshu = write(chuankoubianhao, zhilingframe, 12);
+
+    if(fasongzijieshu != 12)
+        return 0;
+    
+    uint8_t reply2[17];
+    int n2 = 0;
+
+    while(n2 < 17)
+    {
+        int n = read(chuankoubianhao, reply2 + n2, 17 - n2);
+        n2 += n;
+    }
+
+    printf("旋转指令应答：%d个字节\n", n2);
+
+    return 1;
+}
+
 int main(void)
 {
     chuankoubianhao = open("/dev/pts/4", O_RDWR | O_NOCTTY);
@@ -103,38 +141,16 @@ int main(void)
         memcpy(&guangqiangyaoqiu, &reply[24], 2);
         printf("光强要求:%u\n", guangqiangyaoqiu);
 
-        uint8_t zhilingframe[12];
-        qingqiuxuhao++;
+        int jieguo = xuanzhuan(jiaodu1);
 
-        zhilingframe[0] = 0xA5;
-        zhilingframe[1] = 0x5A;
-        zhilingframe[2] = 0x03;
-        zhilingframe[3] = 0x20;     //旋转指令
-        zhilingframe[4] = qingqiuxuhao;
-        zhilingframe[5] = 0x04;
-
-        memcpy(&zhilingframe[6], &jiaodu1, 4);
-
-        uint16_t crc2 = jisuanCRC(&zhilingframe[2], 8);
-
-        zhilingframe[10] = crc2 & 0xFF;
-        zhilingframe[11] = crc2 >> 8;
-
-        write(chuankoubianhao, zhilingframe, 12);
-
-        //收到应答原帧　A5 5A 03 A0 02 09 00 00 00 00 33 33 21 43 01 54 0A 数了一下，17个字节
-        uint8_t reply2[17];
-
-        int n2 = 0;
-
-        while(n2 < 17)
+        if(jieguo == 1)
         {
-            int n =read(chuankoubianhao, reply2 + n2, 17 - n2);  //从上次中断的地方继续接收
-
-            n2 += n;
+            printf("旋转指令发送成功\n");
         }
-
-        printf("旋转指令应答：%d个字节\n", n2);
+        else
+        {
+            printf("旋转指令发送失败\n");
+        }
 
         sleep(4);
 
@@ -202,27 +218,7 @@ int main(void)
             float mubiao1 = shijijiaodu - piancha;
             float mubiao2 = shijijiaodu + piancha;
 
-            qingqiuxuhao++;
-
-            zhilingframe[4] = qingqiuxuhao;
-            memcpy(&zhilingframe[6], &mubiao1, 4);
-            crc2 = jisuanCRC(&zhilingframe[2], 8);
-
-            zhilingframe[10] = crc2 & 0xFF;  
-            zhilingframe[11] = crc2 >> 8;     
-
-            write(chuankoubianhao, zhilingframe, 12);
-
-            int n2 = 0;
-
-            while(n2 < 17)
-            {
-                int n =read(chuankoubianhao, reply2 + n2, 17 - n2);  //从上次中断的地方继续接收
-
-                n2 += n;
-            }
-
-            printf("旋转指令应答：%d个字节\n", n2);
+            xuanzhuan(mubiao1);
 
             sleep(4);
 
