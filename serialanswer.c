@@ -77,7 +77,13 @@ int main(void)
     //刚刚收到了程序应答原帧　A5 5A 03 81 01 14 21 20 33 33 21 43 9A 99 AF 42 66 66 73 43 00 00 70 42 C0 03 6B D6
     uint8_t reply[28];
 
-    int n = read(chuankoubianhao, reply, 28);
+    int n = 0;
+
+    while(n < 28)
+    {
+        int m = read(chuankoubianhao, reply + n , 28 - n);
+        n+=m;
+    }
 
     printf("接收到%d个字节\n",n);
 
