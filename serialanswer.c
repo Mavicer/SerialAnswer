@@ -6,6 +6,10 @@
 
 int chuankoubianhao;
 uint8_t qingqiuxuhao = 1;
+uint16_t yangbenbianhao;
+float shijijiaodu;
+uint16_t guangqiang1, guangqiang2, guangqiang3;
+uint8_t zhuandong;
 
 uint16_t jisuanCRC(uint8_t *data, int len)      //照搬说明里的crc计算方式，暂时还不太理解，该函数由ai编写，反正函数最后返回crc，先学下一步了
 {
@@ -62,6 +66,51 @@ int xuanzhuan(float jiaodu)      //旋转函数，传入角度，返回0或1，0
     }
 
     printf("旋转指令应答：%d个字节\n", n2);
+
+    return 1;
+}
+
+int caiyang()      //采样函数，返回0或1，0表示失败，1表示成功
+{
+    uint8_t caiyangframe[8];
+
+    qingqiuxuhao++;
+
+    caiyangframe[0] = 0xA5;
+    caiyangframe[1] = 0x5A;
+    caiyangframe[2] = 0x03;
+    caiyangframe[3] = 0x02;
+    caiyangframe[4] = qingqiuxuhao;
+    caiyangframe[5] = 0x00;
+
+    uint16_t crc3 = jisuanCRC(&caiyangframe[2],4);
+
+    caiyangframe[6] = crc3 & 0xFF;      
+    caiyangframe[7] = crc3 >> 8;    
+
+    int fasongzijieshu = write(chuankoubianhao, caiyangframe, 8);
+
+    if(fasongzijieshu != 8)
+        return 0;
+
+    uint8_t reply3[26];
+    int n3 = 0;
+
+    while(n3 < 26)
+    {
+        int m = read(chuankoubianhao, reply3 + n3 , 26 - n3);
+        n3 += m;
+    }
+
+    printf("采样应答：%d个字节\n", n3);
+
+    memcpy(&yangbenbianhao, &reply3[6], 2);
+    memcpy(&shijijiaodu, &reply3[8], 4);
+
+    memcpy(&guangqiang1, &reply3[16], 2);
+    memcpy(&guangqiang2, &reply3[18], 2);
+    memcpy(&guangqiang3, &reply3[20], 2);
+    zhuandong = reply3[22];
 
     return 1;
 }
@@ -154,58 +203,10 @@ int main(void)
 
         sleep(4);
 
-        uint8_t caiyangframe[8];
-        qingqiuxuhao++;
+        int jieguo2 = caiyang();
 
-        caiyangframe[0] = 0xA5;
-        caiyangframe[1] = 0x5A;
-        caiyangframe[2] = 0x03;
-        caiyangframe[3] = 0x02;
-        caiyangframe[4] = qingqiuxuhao;
-        caiyangframe[5] = 0x00;
-
-        uint16_t crc3 = jisuanCRC(&caiyangframe[2],4);
-
-        caiyangframe[6] = crc3 & 0xFF;  //low8     
-        caiyangframe[7] = crc3 >> 8;    //high8
-
-        write(chuankoubianhao, caiyangframe, 8);
-
-        uint8_t reply3[26];
-
-        int n3 = 0;
-
-        while(n3 < 26)
+        if(jieguo2 == 1)
         {
-            int m = read(chuankoubianhao, reply3 + n3 , 26 - n3);
-            n3 += m;
-        }
-
-        printf("采样应答：%d个字节\n", n3);
-
-        uint16_t yangbenbianhao;
-        float shijijiaodu;
-        uint16_t guangqiang1, guangqiang2, guangqiang3;
-        uint8_t zhuandong;
-
-        for(int i = 0 ; i < n3; i++)
-        {
-            printf("%02X ",reply3[i]);
-        }
-
-        printf("\n");
-
-        if(n3 == 26)
-        {
-            memcpy(&yangbenbianhao, &reply3[6], 2);
-            memcpy(&shijijiaodu, &reply3[8], 4);
-
-            memcpy(&guangqiang1, &reply3[16], 2);
-            memcpy(&guangqiang2, &reply3[18], 2);
-            memcpy(&guangqiang3, &reply3[20], 2);
-
-            zhuandong = reply3[22];
-
             printf("样本编号：%u\n",yangbenbianhao);
             printf("实际角度：%.1f\n",shijijiaodu);
             printf("光强1：%u\n",guangqiang1);
@@ -222,34 +223,10 @@ int main(void)
 
             sleep(4);
 
-            qingqiuxuhao++;
+            int jieguo3 = caiyang();
 
-            caiyangframe[4] = qingqiuxuhao;
-
-            crc3 = jisuanCRC(&caiyangframe[2],4);
-
-            caiyangframe[6] = crc3 & 0xFF;      
-            caiyangframe[7] = crc3 >> 8;    
-
-            write(chuankoubianhao, caiyangframe, 8);
-
-            int n3 = 0;
-
-            while(n3 < 26)
+            if(jieguo3 == 1)
             {
-                int m = read(chuankoubianhao, reply3 + n3 , 26 - n3);
-                n3 += m;
-            }
-
-            if(n3 == 26)
-            {
-                memcpy(&yangbenbianhao, &reply3[6], 2);
-                memcpy(&shijijiaodu, &reply3[8], 4);
-
-                memcpy(&guangqiang1, &reply3[16], 2);
-
-                zhuandong = reply3[22];
-
                 printf("新角度%.1f,新光强%u\n",shijijiaodu,guangqiang1);
 
                 if (guangqiang1 >= guangqiangyaoqiu)
