@@ -232,7 +232,21 @@ int main(void)
                 if (guangqiang1 >= guangqiangyaoqiu)
                     printf("ok\n");
                 else
+                {
                     printf("damn\n");
+                    xuanzhuan(mubiao2);
+                    sleep(2);
+
+                    if (caiyang() == 1)
+                    {
+                        printf("新角度%.1f,新光强%u\n",shijijiaodu,guangqiang1);
+
+                        if (guangqiang1 >= guangqiangyaoqiu)
+                            printf("ok\n");
+                        else
+                            printf("damn\n");
+                    }
+                }
             }
         }
     }
