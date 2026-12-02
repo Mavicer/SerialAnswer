@@ -81,12 +81,21 @@ int main(void)
 
     printf("接收到%d个字节\n",n);
 
-    float jiaodu1;
+    float jiaodu1, jiaodu2, jiaodu3, zhuansu;
+    uint16_t guangqiangyaoqiu;
 
     if(n == 28)
     {
         memcpy(&jiaodu1, &reply[8], 4);
         printf("信标1粗测角度:%.1f\n", jiaodu1);
+        memcpy(&jiaodu2, &reply[12], 4);
+        printf("信标2粗测角度:%.1f\n", jiaodu2);
+        memcpy(&jiaodu3, &reply[16], 4);
+        printf("信标3粗测角度:%.1f\n", jiaodu3);
+        memcpy(&zhuansu, &reply[20], 4);
+        printf("转速:%.1f\n", zhuansu);
+        memcpy(&guangqiangyaoqiu, &reply[24], 2);
+        printf("光强要求:%u\n", guangqiangyaoqiu);
     }
 
     close(chuankoubianhao);
