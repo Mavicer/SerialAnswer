@@ -225,6 +225,42 @@ int main(void)
             printf("旋转指令应答：%d个字节\n", n2);
 
             sleep(4);
+
+            qingqiuxuhao++;
+
+            caiyangframe[4] = qingqiuxuhao;
+
+            crc3 = jisuanCRC(&caiyangframe[2],4);
+
+            caiyangframe[6] = crc3 & 0xFF;      
+            caiyangframe[7] = crc3 >> 8;    
+
+            write(chuankoubianhao, caiyangframe, 8);
+
+            int n3 = 0;
+
+            while(n3 < 26)
+            {
+                int m = read(chuankoubianhao, reply3 + n3 , 26 - n3);
+                n3 += m;
+            }
+
+            if(n3 == 26)
+            {
+                memcpy(&yangbenbianhao, &reply3[6], 2);
+                memcpy(&shijijiaodu, &reply3[8], 4);
+
+                memcpy(&guangqiang1, &reply3[16], 2);
+
+                zhuandong = reply3[22];
+
+                printf("新角度%.1f,新光强%u\n",shijijiaodu,guangqiang1);
+
+                if (guangqiang1 >= guangqiangyaoqiu)
+                    printf("ok\n");
+                else
+                    printf("damn\n");
+            }
         }
     }
 
