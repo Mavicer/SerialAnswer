@@ -30,7 +30,7 @@ uint16_t jisuanCRC(uint8_t *data, int len)      //照搬说明里的crc计算方
 
 int main(void)
 {
-    chuankoubianhao = open("/dev/pts/5", O_RDWR | O_NOCTTY);
+    chuankoubianhao = open("/dev/pts/4", O_RDWR | O_NOCTTY);
 
     if(chuankoubianhao == -1)
     {
@@ -166,6 +166,37 @@ int main(void)
         }
 
         printf("采样应答：%d个字节\n", n3);
+
+        uint16_t yangbenbianhao;
+        float shijijiaodu;
+        uint16_t guangqiang1, guangqiang2, guangqiang3;
+        uint8_t zhuandong;
+
+        for(int i = 0 ; i < n3; i++)
+        {
+            printf("%02X ",reply3[i]);
+        }
+
+        printf("\n");
+
+        if(n3 == 26)
+        {
+            memcpy(&yangbenbianhao, &reply3[6], 2);
+            memcpy(&shijijiaodu, &reply3[8], 4);
+
+            memcpy(&guangqiang1, &reply3[16], 2);
+            memcpy(&guangqiang2, &reply3[18], 2);
+            memcpy(&guangqiang3, &reply3[20], 2);
+
+            zhuandong = reply3[22];
+
+            printf("样本编号：%u\n",yangbenbianhao);
+            printf("实际角度：%.1f\n",shijijiaodu);
+            printf("光强1：%u\n",guangqiang1);
+            printf("光强2：%u\n",guangqiang2);
+            printf("光强3：%u\n",guangqiang3);
+            printf("转动：%u\n",zhuandong);
+        }
     }
 
     close(chuankoubianhao);
