@@ -2,6 +2,7 @@
 #include <fcntl.h>      //用来打开串口
 #include <unistd.h>     //关闭串口，发送和接收数据
 #include <stdint.h>
+#include <string.h>     //使用memcpy复制数据送去处理
 
 int chuankoubianhao;
 uint8_t qingqiuxuhao = 1;
@@ -79,6 +80,14 @@ int main(void)
     int n = read(chuankoubianhao, reply, 28);
 
     printf("接收到%d个字节\n",n);
+
+    float jiaodu1;
+
+    if(n == 28)
+    {
+        memcpy(&jiaodu1, &reply[8], 4);
+        printf("信标1粗测角度:%.1f\n", jiaodu1);
+    }
 
     close(chuankoubianhao);
 
