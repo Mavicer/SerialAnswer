@@ -6,6 +6,27 @@
 int chuankoubianhao;
 uint8_t qingqiuxuhao = 1;
 
+uint16_t jisuanCRC(uint8_t *data, int len)      //照搬说明里的crc计算方式，暂时还不太理解，该函数由ai编写，反正函数最后返回crc，先学下一步了
+{
+    uint16_t crc = 0xFFFF;
+    for(int i = 0 ; i < len ; i++)
+    {
+        crc ^= data[i] << 8;
+        for(int j = 0 ; j < 8 ; j++)
+        {
+            if(crc & 0x8000)
+            {
+                crc = (crc << 1) ^ 0x1021;
+            }
+            else
+            {
+                crc <<= 1;
+            }
+        }
+    }
+    return crc;
+}
+
 int main(void)
 {
     chuankoubianhao = open("/dev/pts/4", O_RDWR | O_NOCTTY);
@@ -27,8 +48,11 @@ int main(void)
     frame[3] = 0x01;    //获取初始参数
     frame[4] = qingqiuxuhao;
     frame[5] = 0x00;    //载荷长度
-    frame[6] = 0;       
-    frame[7] = 0;       //最后两位是crc还没算
+
+    uint16_t crc = jisuanCRC(&frame[2],4);
+
+    frame[6] = crc & 0xFF;  //low8     
+    frame[7] = crc >> 8;    //high8
 
     for (int i = 0; i < 8; i++)
     {
@@ -36,6 +60,18 @@ int main(void)
     }
 
     printf("\n");
+
+    int fasongzijieshu = write(chuankoubianhao, frame, 8);
+    //向指定串口编号发送frame里的数据，发送8个字节，返回实际发送的字节数
+
+    if(fasongzijieshu == 8)
+    {
+        printf("请求发送成功\n");
+    }
+    else
+    {
+        printf("请求发送失败\n");
+    }
 
     close(chuankoubianhao);
 
