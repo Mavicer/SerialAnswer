@@ -96,6 +96,25 @@ int main(void)
         printf("转速:%.1f\n", zhuansu);
         memcpy(&guangqiangyaoqiu, &reply[24], 2);
         printf("光强要求:%u\n", guangqiangyaoqiu);
+
+        uint8_t zhilingframe[12];
+        qingqiuxuhao++;
+
+        zhilingframe[0] = 0xA5;
+        zhilingframe[1] = 0x5A;
+        zhilingframe[2] = 0x03;
+        zhilingframe[3] = 0x20;     //旋转指令
+        zhilingframe[4] = qingqiuxuhao;
+        zhilingframe[5] = 0x04;
+
+        memcpy(&zhilingframe[6], &jiaodu1, 4);
+
+        uint16_t crc2 = jisuanCRC(&zhilingframe[2], 8);
+
+        zhilingframe[10] = crc2 & 0xFF;
+        zhilingframe[11] = crc2 >> 8;
+
+        write(chuankoubianhao, zhilingframe, 12);
     }
 
     close(chuankoubianhao);
