@@ -196,6 +196,35 @@ int main(void)
             printf("光强2：%u\n",guangqiang2);
             printf("光强3：%u\n",guangqiang3);
             printf("转动：%u\n",zhuandong);
+
+            float piancha = (1000 - guangqiang1) / 20.0f;
+
+            float mubiao1 = shijijiaodu - piancha;
+            float mubiao2 = shijijiaodu + piancha;
+
+            qingqiuxuhao++;
+
+            zhilingframe[4] = qingqiuxuhao;
+            memcpy(&zhilingframe[6], &mubiao1, 4);
+            crc2 = jisuanCRC(&zhilingframe[2], 8);
+
+            zhilingframe[10] = crc2 & 0xFF;  
+            zhilingframe[11] = crc2 >> 8;     
+
+            write(chuankoubianhao, zhilingframe, 12);
+
+            int n2 = 0;
+
+            while(n2 < 17)
+            {
+                int n =read(chuankoubianhao, reply2 + n2, 17 - n2);  //从上次中断的地方继续接收
+
+                n2 += n;
+            }
+
+            printf("旋转指令应答：%d个字节\n", n2);
+
+            sleep(4);
         }
     }
 
