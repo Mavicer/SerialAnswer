@@ -115,6 +115,36 @@ int caiyang()      //采样函数，返回0或1，0表示失败，1表示成功
     return 1;
 }
 
+void tijiao(uint8_t xinbiao, uint16_t guangqiang)      //提交函数，传入信标编号和光强，返回0或1，0表示失败，1表示成功
+{
+    uint8_t tijiaoframe[18];
+
+    qingqiuxuhao++;
+
+    tijiaoframe[0] = 0xA5;
+    tijiaoframe[1] = 0x5A;
+    tijiaoframe[2] = 0x03;
+    tijiaoframe[3] = 0x30;
+    tijiaoframe[4] = qingqiuxuhao;
+    tijiaoframe[5] = 0x0A;
+
+    tijiaoframe[6] = 1;
+
+    memcpy(&tijiaoframe[7], &yangbenbianhao, 2);
+
+    tijiaoframe[9], xinbiao;
+
+    memcpy(&tijiaoframe[10], &shijijiaodu, 4);
+    memcpy(&tijiaoframe[14], &guangqiang, 2);
+
+    uint16_t crc = jisuanCRC(&tijiaoframe[2], 14);
+
+    tijiaoframe[17] = crc >> 8;
+    tijiaoframe[16] = crc & 0xFF;
+
+    write(chuankoubianhao, tijiaoframe, 18);
+}
+
 int main(void)
 {
     chuankoubianhao = open("/dev/pts/4", O_RDWR | O_NOCTTY);
@@ -242,7 +272,10 @@ int main(void)
                         printf("新角度%.1f,新光强%u\n",shijijiaodu,guangqiang1);
 
                         if (guangqiang1 >= guangqiangyaoqiu)
+                        {
                             printf("ok\n");
+                            tijiao(1, guangqiang1);
+                        }
                         else
                             printf("damn\n");
                     }
