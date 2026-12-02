@@ -3,6 +3,7 @@
 #include <unistd.h>     //关闭串口，发送和接收数据
 #include <stdint.h>
 #include <string.h>     //使用memcpy复制数据送去处理
+#include <poll.h>
 
 int chuankoubianhao;
 uint8_t qingqiuxuhao = 1;
@@ -59,9 +60,25 @@ int xuanzhuan(float jiaodu)
     uint8_t reply2[17];
     int n2 = 0;
 
+    struct pollfd p = {chuankoubianhao, POLLIN, 0};
+
+    int chongfa = 0;
+
     while(n2 < 17)
     {
+        if(poll(&p, 1,1000) == 0)
+        {
+            if(n2 != 0 || chongfa >= 3)
+                return 0;
+
+            printf("应答超时，重新发送\n");
+            write(chuankoubianhao, zhilingframe, 12);
+            chongfa++;
+            continue;
+        }
+
         int n = read(chuankoubianhao, reply2 + n2, 17 - n2);
+
         n2 += n;
     }
 
@@ -96,9 +113,27 @@ int caiyang()
     uint8_t reply3[26];
     int n3 = 0;
 
+    struct pollfd p = {chuankoubianhao, POLLIN, 0};
+    int chongfa = 0;
+
     while(n3 < 26)
     {
-        int m = read(chuankoubianhao, reply3 + n3 , 26 - n3);
+        if(poll(&p, 1, 1000) == 0)
+        {
+            if(n3 != 0 || chongfa >= 3)
+                return 0;
+
+            write(chuankoubianhao, caiyangframe, 8);
+            printf("采样应答超时，重新发送\n");
+            chongfa++;
+            continue;
+        }
+
+        int m = read(chuankoubianhao, reply3 + n3, 26 - n3);
+
+        if(m <= 0)
+            return 0;
+
         n3 += m;
     }
 
