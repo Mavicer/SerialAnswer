@@ -386,6 +386,35 @@ int main(void)
         }
     }
 
+    frame[3] = 0x03;
+    qingqiuxuhao++;
+    frame[4] = qingqiuxuhao;
+
+    crc = jisuanCRC(&frame[2], 4);
+    frame[6] = crc & 0xFF;
+    frame[7] = crc >> 8;
+
+    write(chuankoubianhao, frame, 8);
+
+    n = 0;
+    while(n < 22)
+    {
+        int m = read(chuankoubianhao, reply + n , 22 - n);
+        n+=m;
+    }
+
+    printf("当前得分：%u\n", reply[18]);
+
+    frame[3] = 0x40;
+    qingqiuxuhao++;
+    frame[4] = qingqiuxuhao;
+
+    crc = jisuanCRC(&frame[2], 4);
+    frame[6] = crc & 0xFF;
+    frame[7] = crc >> 8;
+
+    write(chuankoubianhao, frame, 8);
+
     close(chuankoubianhao);
 
     return 0;
