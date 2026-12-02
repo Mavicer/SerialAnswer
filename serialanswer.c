@@ -119,7 +119,15 @@ int main(void)
         //收到应答原帧　A5 5A 03 A0 02 09 00 00 00 00 33 33 21 43 01 54 0A 数了一下，17个字节
         uint8_t reply2[17];
 
-        int n2 = read(chuankoubianhao, reply2, 17);
+        int n2 = 0;
+
+        while(n2 < 17)
+        {
+            int n =read(chuankoubianhao, reply2 + n2, 17 - n2);  //从上次中断的地方继续接收
+
+            n2 += n;
+        }
+
         printf("旋转指令应答：%d个字节\n", n2);
     }
 
