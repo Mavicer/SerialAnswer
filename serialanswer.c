@@ -32,7 +32,7 @@ uint16_t jisuanCRC(uint8_t *data, int len)      //照搬说明里的crc计算方
     return crc;
 }
 
-int xuanzhuan(float jiaodu)      //旋转函数，传入角度，返回0或1，0表示失败，1表示成功
+int xuanzhuan(float jiaodu)    
 {
     uint8_t zhilingframe[12];
     qingqiuxuhao++;
@@ -70,7 +70,7 @@ int xuanzhuan(float jiaodu)      //旋转函数，传入角度，返回0或1，0
     return 1;
 }
 
-int caiyang()      //采样函数，返回0或1，0表示失败，1表示成功
+int caiyang()      
 {
     uint8_t caiyangframe[8];
 
@@ -115,7 +115,7 @@ int caiyang()      //采样函数，返回0或1，0表示失败，1表示成功
     return 1;
 }
 
-void tijiao(uint8_t xinbiao, uint16_t guangqiang)      //提交函数，传入信标编号和光强，返回0或1，0表示失败，1表示成功
+void tijiao(uint8_t xinbiao, uint16_t guangqiang)     
 {
     uint8_t tijiaoframe[18];
 
@@ -132,7 +132,7 @@ void tijiao(uint8_t xinbiao, uint16_t guangqiang)      //提交函数，传入�
 
     memcpy(&tijiaoframe[7], &yangbenbianhao, 2);
 
-    tijiaoframe[9], xinbiao;
+    tijiaoframe[9] = xinbiao;
 
     memcpy(&tijiaoframe[10], &shijijiaodu, 4);
     memcpy(&tijiaoframe[14], &guangqiang, 2);
@@ -143,11 +143,20 @@ void tijiao(uint8_t xinbiao, uint16_t guangqiang)      //提交函数，传入�
     tijiaoframe[16] = crc & 0xFF;
 
     write(chuankoubianhao, tijiaoframe, 18);
+
+    uint8_t reply4[11];
+    int n4 = 0;
+
+    while(n4 < 11)
+    {
+        int m = read(chuankoubianhao, reply4 + n4 , 11 - n4);
+        n4 += m;
+    }
 }
 
 int main(void)
 {
-    chuankoubianhao = open("/dev/pts/4", O_RDWR | O_NOCTTY);
+    chuankoubianhao = open("/dev/pts/5", O_RDWR | O_NOCTTY);
 
     if(chuankoubianhao == -1)
     {
@@ -260,7 +269,10 @@ int main(void)
                 printf("新角度%.1f,新光强%u\n",shijijiaodu,guangqiang1);
 
                 if (guangqiang1 >= guangqiangyaoqiu)
+                {
                     printf("ok\n");
+                    tijiao(1, guangqiang1);
+                }
                 else
                 {
                     printf("damn\n");
@@ -278,6 +290,96 @@ int main(void)
                         }
                         else
                             printf("damn\n");
+                    }
+                }
+            }
+
+            xuanzhuan(jiaodu2);
+            sleep(4);
+
+            int jieguo4 = caiyang();
+
+            if(jieguo4 == 1)
+            {
+                float piancha = (1000 - guangqiang2) / 20.0f;
+
+                float mubiao1 = shijijiaodu - piancha;
+                float mubiao2 = shijijiaodu + piancha;
+
+                xuanzhuan(mubiao1);
+                sleep(2);
+
+                if (caiyang() == 1)
+                {
+                    printf("新角度%.1f,新光强%u\n", shijijiaodu, guangqiang2);
+
+                    if (guangqiang2 >= guangqiangyaoqiu && zhuandong == 0)
+                    {
+                        printf("ok\n");
+                        tijiao(2, guangqiang2);
+                    }
+                    else
+                    {
+                        xuanzhuan(mubiao2);
+                        sleep(2);
+
+                        if (caiyang() == 1)
+                        {
+                            printf("新角度%.1f,新光强%u\n", shijijiaodu, guangqiang2);
+
+                            if (guangqiang2 >= guangqiangyaoqiu && zhuandong == 0)
+                            {
+                                printf("ok\n");
+                                tijiao(2, guangqiang2);
+                            }
+                            else
+                                printf("damn\n");
+                        }
+                    }
+                }
+            }
+
+            xuanzhuan(jiaodu3);
+            sleep(4);
+
+            int jieguo5 = caiyang();
+
+            if(jieguo5 == 1)
+            {
+                float piancha = (1000 - guangqiang3) / 20.0f;
+
+                float mubiao1 = shijijiaodu - piancha;
+                float mubiao2 = shijijiaodu + piancha;
+
+                xuanzhuan(mubiao1);
+                sleep(2);
+
+                if (caiyang() == 1)
+                {
+                    printf("新角度%.1f,新光强%u\n", shijijiaodu, guangqiang3);
+
+                    if (guangqiang3 >= guangqiangyaoqiu && zhuandong == 0)
+                    {
+                        printf("ok\n");
+                        tijiao(3, guangqiang3);
+                    }
+                    else
+                    {
+                        xuanzhuan(mubiao2);
+                        sleep(2);
+
+                        if (caiyang() == 1)
+                        {
+                            printf("新角度%.1f,新光强%u\n", shijijiaodu, guangqiang3);
+
+                            if (guangqiang3 >= guangqiangyaoqiu && zhuandong == 0)
+                            {
+                                printf("ok\n");
+                                tijiao(3, guangqiang3);
+                            }
+                            else
+                                printf("damn\n");
+                        }
                     }
                 }
             }
